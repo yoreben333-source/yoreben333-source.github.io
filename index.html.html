@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<title>Inventario Demo v4 Optimizado</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<style>
+body{font-family:'Poppins',Segoe UI,Arial;background:#f7f9fc;margin:0;padding:16px;color:#333;letter-spacing:-0.2px;line-height:1.3;font-size:15px;}
+h1{text-align:center;color:#0073e6;font-size:1.3rem;margin-bottom:14px;letter-spacing:-0.4px;}
+.container{max-width:900px;margin:auto;}
+.card{background:#fff;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,0.05);padding:14px;margin:14px 0;}
+h2{font-size:1.1rem;margin:6px 0 10px;color:#0073e6;letter-spacing:-0.3px;}
+label{font-weight:500;font-size:14px;margin-top:4px;display:block;}
+input[type=text],input[type=number],input[type=file],input[type=password]{width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;margin-top:4px;font-size:14px;}
+button{background:#0073e6;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px;letter-spacing:-0.2px;}
+button:hover{background:#005bb5;}
+.product-card{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #eee;border-radius:10px;background:#fff;cursor:pointer;transition:all .2s;flex-wrap:wrap;margin-bottom:10px;}
+.product-card:hover{box-shadow:0 2px 8px rgba(0,0,0,0.1);}
+.product-img{width:55px;height:55px;object-fit:cover;border-radius:8px;border:1px solid #ddd;}
+.details{margin-top:6px;display:none;animation:fade .25s ease-in-out;width:100%;font-size:14px;line-height:1.25;}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.section-title{font-weight:600;margin-top:6px;color:#0073e6;font-size:14px;}
+.small{font-size:13px;color:#666;}
+.edit-btn{background:#ffa000;margin-top:6px;font-size:13px;}
+.delete-btn{background:#f44336;margin-top:6px;margin-left:6px;font-size:13px;}
+#editModal,#passModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);align-items:center;justify-content:center;}
+.modal-content{background:#fff;padding:16px;border-radius:10px;max-width:380px;width:90%;font-size:14px;}
+#userMenu{position:absolute;top:16px;right:16px;}
+#userMenu button{background:#0073e6;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px;}
+#userMenu button:hover{background:#005bb5;}
+#userOptions{display:none;position:absolute;top:34px;right:0;background:#fff;border:1px solid #ddd;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,0.15);}
+#userOptions div{padding:6px 10px;cursor:pointer;font-size:13px;}
+#userOptions div:hover{background:#f0f0f0;}
+.export-import{margin-top:8px;}
+.export-import button{margin-right:6px;}
+@media (max-width:600px){
+body{padding:10px;font-size:14px;}
+.card{padding:12px;}
+h1{font-size:1.2rem;}
+h2{font-size:1rem;}
+button{font-size:13px;padding:8px 12px;}
+.product-img{width:50px;height:50px;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Inventario - Simulador Profesional v4 Optimizado</h1>
+<div id="loginCard" class="card">
+  <h2>Iniciar sesión</h2>
+  <p class="small">
+    Admin: <b>admin@inventario.com</b> /<br>
+    Usuario: <b>teo</b> /<br>
+    Usuario: <b>tienda</b> /
+  </p>
+  <label>Email</label>
+  <input id="email" type="text">
+  <label>Contraseña</label>
+  <input id="password" type="password">
+  <div style="margin-top:10px"><button id="loginBtn">Entrar</button></div>
+  <p id="loginError" class="small" style="color:red; display:none;">Usuario o contraseña incorrecta</p>
+</div>
+
+<div id="app" style="display:none">
+  <div id="userMenu">
+    <button id="currentUserBtn"></button>
+    <div id="userOptions">
+      <div data-user="admin">Admin</div>
+      <div data-user="teo">Teo</div>
+      <div data-user="tienda">Tienda</div>
+      <div data-user="logout" style="color:red;">Cerrar sesión</div>
+    </div>
+  </div>
+
+  <div id="adminPanel" class="card" style="display:none">
+    <h2>Panel Admin - Agregar producto</h2>
+    <label>Título</label>
+    <input id="p_title" type="text">
+    <label>Costo total</label>
+    <input id="p_costo" type="number" step="0.01">
+    <label>Cantidad</label>
+    <input id="p_cantidad" type="number" step="1">
+    <label>Imagen del producto</label>
+    <input id="p_img" type="file" accept="image/*" capture="environment">
+    <div style="margin-top:10px">
+      <button id="addBtn">Agregar producto</button>
+      <button id="clearBtn" style="background:#f44336;margin-left:8px">Borrar todo</button>
+    </div>
+    <div class="export-import">
+      <button id="exportBtn">Exportar Productos</button>
+      <button id="importBtn">Importar Productos</button>
+      <input type="file" id="importInput" style="display:none" accept=".json">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Buscar producto</h2>
+    <input id="search" type="text" placeholder="Escribe el nombre del producto">
+    <div id="results" style="margin-top:16px"></div>
+  </div>
+</div>
+
+<!-- Modales -->
+<div id="passModal">
+  <div class="modal-content">
+    <h3>Ingrese la contraseña</h3>
+    <input id="passInput" type="password" placeholder="Contraseña">
+    <div style="margin-top:10px;text-align:right;">
+      <button id="passOkBtn">Aceptar</button>
+      <button id="passCancelBtn" style="background:#888;margin-left:8px">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="editModal">
+  <div class="modal-content">
+    <h3>Editar producto</h3>
+    <input id="e_title" type="text" placeholder="Título">
+    <input id="e_costo" type="number" step="0.01" placeholder="Costo total">
+    <input id="e_cantidad" type="number" step="1" placeholder="Cantidad">
+    <input id="e_img" type="file" accept="image/*" capture="environment">
+    <div style="margin-top:10px;text-align:right;">
+      <button id="saveEditBtn">Guardar</button>
+      <button id="cancelEditBtn" style="background:#888;margin-left:8px">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+const STORAGE='inv_v4';
+function load(){try{return JSON.parse(localStorage.getItem(STORAGE)||'[]')}catch{return[]} }
+function save(arr){localStorage.setItem(STORAGE,JSON.stringify(arr))}
+let products=load();
+if(products.length===0){products=[{id:1,title:'Lapiz amarillo',costo:120,cantidad:60,img:''}];save(products);}
+
+function calc(p){
+ const costo=+p.costo; const cantidad=+p.cantidad||1; const costoUnit=costo/cantidad;
+ const ventaCaja=costo*1.08+1; const costoUnitCaja=ventaCaja/cantidad; const ganCaja=ventaCaja-costo;
+ const ventaDocena=(costoUnitCaja*1.08*12)+3; const costoUnitDoc=ventaDocena/12; const ganDoc=ventaDocena-(costoUnitCaja*12);
+ const ventaVarias=ventaCaja/1.02; const costoUnitVar=ventaVarias/cantidad; const ganVar=ventaVarias-costo;
+ const ventaUnidad=(costoUnitCaja*1.06)+2;
+ return {costoUnit,ventaCaja,costoUnitCaja,ganCaja,ventaDocena,costoUnitDoc,ganDoc,ventaVarias,costoUnitVar,ganVar,ventaUnidad};
+}
+
+const loginCard=document.getElementById('loginCard');
+const loginError=document.getElementById('loginError');
+const app=document.getElementById('app');
+const adminPanel=document.getElementById('adminPanel');
+const search=document.getElementById('search');
+const results=document.getElementById('results');
+const currentUserBtn=document.getElementById('currentUserBtn');
+const userOptions=document.getElementById('userOptions');
+const passModal=document.getElementById('passModal');
+const passInput=document.getElementById('passInput');
+const passOkBtn=document.getElementById('passOkBtn');
+const passCancelBtn=document.getElementById('passCancelBtn');
+const editModal=document.getElementById('editModal');
+const e_title=document.getElementById('e_title');
+const e_costo=document.getElementById('e_costo');
+const e_cantidad=document.getElementById('e_cantidad');
+const e_img=document.getElementById('e_img');
+let editId=null; let currentUser=null; let isAdmin=false; let pendingUser=null;
+
+const users={admin:{email:'admin@inventario.com',pass:'75143673',admin:true},teo:{email:'teo',pass:'081514840',admin:false},tienda:{email:'tienda',pass:'tienda',admin:false}};
+
+// LOGIN
+document.getElementById('loginBtn').onclick=()=>{const e=document.getElementById('email').value.trim();const p=document.getElementById('password').value.trim();const u=Object.keys(users).find(k=>users[k].email===e&&users[k].pass===p);if(!u){loginError.style.display='block';return;}loginError.style.display='none';currentUser=u;isAdmin=users[u].admin;localStorage.setItem('currentUser',currentUser);loginCard.style.display='none';app.style.display='block';updateMenu();render();};
+
+// MENU
+function updateMenu(){currentUserBtn.textContent='Usuario: '+currentUser;adminPanel.style.display=isAdmin?'block':'none';}
+currentUserBtn.onclick=()=>{userOptions.style.display=userOptions.style.display==='none'?'block':'none';};
+userOptions.querySelectorAll('div').forEach(opt=>{opt.onclick=()=>{const u=opt.dataset.user;if(u==='logout'){localStorage.removeItem('currentUser');location.reload();return;}pendingUser=u;passInput.value='';passModal.style.display='flex';userOptions.style.display='none';};});
+passOkBtn.onclick=()=>{if(users[pendingUser].pass===passInput.value){currentUser=pendingUser;isAdmin=users[pendingUser].admin;localStorage.setItem('currentUser',currentUser);updateMenu();passModal.style.display='none';pendingUser=null;render();}else{alert('Contraseña incorrecta');}};
+passCancelBtn.onclick=()=>{passModal.style.display='none';pendingUser=null;};
+
+// AGREGAR PRODUCTO
+document.getElementById('addBtn').onclick=()=>{if(!isAdmin)return alert('Solo admin puede agregar productos');const t=document.getElementById('p_title').value.trim();const c=+document.getElementById('p_costo').value;const q=+document.getElementById('p_cantidad').value;const file=document.getElementById('p_img').files[0];if(!t||!c||!q)return alert('Completa todos los campos');if(file){const reader=new FileReader();reader.onload=()=>{products.push({id:Date.now(),title:t,costo:c,cantidad:q,img:reader.result});save(products);render();clearInputs();};reader.readAsDataURL(file);}else{products.push({id:Date.now(),title:t,costo:c,cantidad:q,img:''});save(products);render();clearInputs();}};
+function clearInputs(){document.getElementById('p_title').value='';document.getElementById('p_costo').value='';document.getElementById('p_cantidad').value='';document.getElementById('p_img').value='';}
+
+// EDITAR PRODUCTO
+window.openEdit=function(p){if(!isAdmin)return;editId=p.id;e_title.value=p.title;e_costo.value=p.costo;e_cantidad.value=p.cantidad;e_img.value='';editModal.style.display='flex';};
+document.getElementById('cancelEditBtn').onclick=()=>{editModal.style.display='none';editId=null;};
+document.getElementById('saveEditBtn').onclick=()=>{if(editId==null)return;const prod=products.find(p=>p.id===editId);if(!prod)return;prod.title=e_title.value.trim();prod.costo=+e_costo.value;prod.cantidad=+e_cantidad.value;const file=e_img.files[0];if(file){const reader=new FileReader();reader.onload=()=>{prod.img=reader.result;save(products);editModal.style.display='none';render();};reader.readAsDataURL(file);}else{save(products);editModal.style.display='none';render();}};
+
+// ELIMINAR PRODUCTO
+window.deleteProduct=function(id){if(!isAdmin)return alert('Solo admin puede eliminar productos');if(confirm('¿Eliminar este producto?')){products=products.filter(p=>p.id!==id);save(products);render();}};
+
+// RENDERIZAR
+search.addEventListener('input',render);
+function render(){
+results.innerHTML='';const q=search.value.toLowerCase();const list=q?products.filter(p=>p.title.toLowerCase().includes(q)):products;
+if(list.length===0){results.innerHTML='<p class="small">No se encontraron productos</p>';return;}
+list.forEach(p=>{const card=document.createElement('div');card.className='product-card';const imgSrc=p.img||'https://cdn-icons-png.flaticon.com/512/679/679922.png';card.innerHTML=`<img class="product-img" src="${imgSrc}"><div><b>${p.title}</b><div class='small'>Toca para ver detalles</div></div>`;const det=document.createElement('div');det.className='details';const c=calc(p);let html='';
+if(currentUser==='admin'||currentUser==='teo'){html+=`<div class='section-title'>COSTO</div><div>Costo total: ${fmt(p.costo)}</div><div>Cantidad: ${p.cantidad}</div><div>Costo unitario: ${fmt(c.costoUnit)}</div><div class='section-title'>CAJA</div><div>Venta por caja: ${fmt(c.ventaCaja)}</div><div>Costo unitario por caja: ${fmt(c.costoUnitCaja)}</div><div>Ganancia por caja: ${fmt(c.ganCaja)}</div><div class='section-title'>DOCENA</div><div>Venta por docena: ${fmt(c.ventaDocena)}</div><div>Costo unitario por docena: ${fmt(c.costoUnitDoc)}</div><div>Ganancia por docena: ${fmt(c.ganDoc)}</div><div class='section-title'>VARIAS CAJAS</div><div>Venta varias cajas: ${fmt(c.ventaVarias)}</div><div>Costo unitario varias cajas: ${fmt(c.costoUnitVar)}</div><div>Ganancia varias cajas: ${fmt(c.ganVar)}</div><div class='section-title'>UNIDAD</div><div>Venta por unidad: ${fmt(c.ventaUnidad)}</div>`;}
+else{html+=`<div class='section-title'>COSTO</div><div>Cantidad: ${p.cantidad}</div><div class='section-title'>CAJA</div><div>Venta por caja: ${fmt(c.ventaCaja)}</div><div>Costo unitario por caja: ${fmt(c.costoUnitCaja)}</div><div class='section-title'>DOCENA</div><div>Venta por docena: ${fmt(c.ventaDocena)}</div><div>Costo unitario por docena: ${fmt(c.costoUnitDoc)}</div><div class='section-title'>VARIAS CAJAS</div><div>Venta varias cajas: ${fmt(c.ventaVarias)}</div><div>Costo unitario varias cajas: ${fmt(c.costoUnitVar)}</div><div class='section-title'>UNIDAD</div><div>Venta por unidad: ${fmt(c.ventaUnidad)}</div>`;}
+if(currentUser==='admin'){html+=`<button class='edit-btn' onclick='openEdit(${JSON.stringify(p)})'>Editar</button><button class='delete-btn' onclick='deleteProduct(${p.id})'>Eliminar</button>`;}
+det.innerHTML=html;card.appendChild(det);card.onclick=()=>{det.style.display=det.style.display==='block'?'none':'block';};results.appendChild(card);});
+}
+function fmt(v){return 'S/ '+v.toFixed(2);}
+})();
+</script>
+</body>
+</html>
